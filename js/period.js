@@ -40,3 +40,10 @@ const daysInYear = y => (new Date(y, 1, 29).getMonth() === 1 ? 366 : 365);
 
 export const targetFor = (keys, yearTarget = YEAR_TARGET) =>
   Math.round(keys.reduce((sum, k) => sum + yearTarget / daysInYear(Number(k.slice(0, 4))), 0));
+
+// Uygulama açıkken gün değiştiyse, "bugün"e bakan ekranları yeni güne taşır.
+export const rollover = ({ today, key, statusKey }, now) => ({
+  today: now,
+  key: key === today ? now : key,
+  statusKey: statusKey === today ? now : statusKey,
+});
