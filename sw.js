@@ -1,5 +1,7 @@
 const PREFIX = 'imanometre-';
-const CACHE = `${PREFIX}v1`;
+// Dosyalar değişince güncellenir; doğru değeri `npm test` söyler.
+const VERSION = 'e434692e9d';
+const CACHE = PREFIX + VERSION;
 const ASSETS = [
   './',
   './index.html',
@@ -21,8 +23,8 @@ const ASSETS = [
   './icons/icon-512.png',
 ];
 
+// Yeni sürüm ancak bütün dosyaları inince kurulur ve uygulama kapanıp açılınca devreye girer.
 self.addEventListener('install', e => {
-  self.skipWaiting();
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS.map(a => new Request(a, { cache: 'reload' })))));
 });
 
@@ -33,16 +35,11 @@ self.addEventListener('activate', e => {
     .then(() => self.clients.claim()));
 });
 
-// Önce ağ; bağlantı yoksa veya 3 saniyede yanıt gelmezse önbellek.
+// Önce önbellek: bütün dosyalar hep aynı sürümden gelir, sunucu hatası uygulamayı bozmaz.
 self.addEventListener('fetch', e => {
   const { request } = e;
   if (request.method !== 'GET' || new URL(request.url).origin !== location.origin) return;
-  const cached = () => caches.match(request, { ignoreSearch: true });
-  const network = fetch(request.url, { cache: 'no-cache' }).then(async res => {
-    if (res.ok) await (await caches.open(CACHE)).put(request, res.clone());
-    return res;
-  });
-  e.waitUntil(network.catch(() => {}));
-  const slow = new Promise(resolve => setTimeout(resolve, 3000)).then(cached).then(r => r ?? network);
-  e.respondWith(Promise.race([network, slow]).catch(async () => (await cached()) ?? Response.error()));
+  e.respondWith(caches.open(CACHE)
+    .then(c => c.match(request, { ignoreSearch: true }))
+    .then(hit => hit ?? fetch(request)));
 });

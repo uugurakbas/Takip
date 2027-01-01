@@ -12,4 +12,4 @@ Kayıtlar yalnızca telefonda durur; uygulama silinirse gider. Ayarlar > **Yedek
 
 ## Geliştirme
 `npm test` testleri çalıştırır (Node 22). Yerelde açmak için klasörü herhangi bir statik sunucuyla yayınla, örneğin `python -m http.server 8123`.
-Yeni dosya eklenince `sw.js` içindeki `ASSETS` listesine de yazılır.
+Yeni dosya eklenince `sw.js` içindeki `ASSETS` listesine de yazılır. Uygulama dosyası değişince `npm test` yeni `VERSION` değerini söyler; telefon yeni sürümü uygulama tamamen kapatılıp açılınca kullanır.

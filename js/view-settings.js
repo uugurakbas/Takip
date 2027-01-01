@@ -74,9 +74,8 @@ export function render(ctx) {
       h('div', { class: 'actions' }, h('button', { class: 'primary' }, 'Kaydet'),
         h('button', { type: 'button', class: 'danger', onclick: () => remove(c) }, 'Sil'))));
 
-  const backup = async () => {
-    const name = `imanometre-yedek-${dateKey(new Date())}.json`;
-    const file = new File([store.exportText()], name, { type: 'application/json' });
+  const send = async (text, name) => {
+    const file = new File([text], name, { type: 'application/json' });
     if (navigator.canShare?.({ files: [file] })) {
       try { await navigator.share({ files: [file] }); return; } catch (e) { if (e.name === 'AbortError') return; }
     }
@@ -85,6 +84,8 @@ export function render(ctx) {
     document.body.append(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 10_000);
   };
+  const backup = () => send(store.exportText(), `imanometre-yedek-${dateKey(new Date())}.json`);
+  const damaged = store.damagedTexts();
   const restore = async e => {
     const el = e.target, file = el.files[0];
     if (!file) return;
@@ -93,7 +94,7 @@ export function render(ctx) {
       if (confirm(`Yedekte ${Object.keys(next.days).length} gün var. Mevcut kayıtların yerine geçecek. Devam edilsin mi?`)) {
         const ok = store.replaceAll(next);
         ctx.save(ok);
-        if (ok) notify('Yedek yüklendi');
+        if (ok) { ctx.reload(); notify('Yedek yüklendi'); }
       }
     } catch (err) { notify(err.message); }
     el.value = '';
@@ -116,6 +117,9 @@ export function render(ctx) {
     h('section', {}, h('h2', {}, 'Yedek'),
       h('p', { class: 'muted' }, 'Kayıtların yalnız bu telefonda durur. Uygulamayı silersen gider, arada bir yedek al.'),
       h('div', { class: 'actions' }, h('button', { type: 'button', class: 'primary', onclick: backup }, 'Yedek al'),
-        h('label', { class: 'file' }, 'Yedek yükle', h('input', { type: 'file', accept: '.json,application/json', onchange: restore })))),
+        h('label', { class: 'file' }, 'Yedek yükle', h('input', { type: 'file', accept: '.json,application/json', onchange: restore }))),
+      damaged.length > 0 && h('div', {},
+        h('p', { class: 'muted' }, 'Açılamayan eski bir kayıt saklandı. Dosyayı alıp onarılması için kullanabilirsin.'),
+        damaged.map((text, i) => h('button', { type: 'button', onclick: () => send(text, `imanometre-yedek-bozuk-${i + 1}.json`) }, 'Bozuk kaydı al')))),
   ];
 }

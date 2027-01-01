@@ -47,3 +47,25 @@ test('getDay kopya döner', () => {
   const s = createStore(mem()); s.getDay('2027-01-01').oruc = 'nafile';
   assert.equal(s.getDay('2027-01-01').oruc ?? null, null);
 });
+test('bozuk kayıt kopyalanamıyorsa üzerine yazılmaz', () => {
+  const s = mem({ 'imanometre.v1': '{bozuk' }), set = s.setItem;
+  s.setItem = function (k, v) { if (k.includes('.bozuk')) throw new Error('dolu'); set.call(this, k, v); };
+  const st = createStore(s);
+  assert.equal(st.updateDay('2027-01-01', d => { d.oruc = 'nafile'; }), false);
+  assert.equal(s.d['imanometre.v1'], '{bozuk');
+  assert.equal(st.replaceAll(parseBackup('{"version":1,"days":{}}')), true, 'onaylı yedek yükleme yine çalışır');
+});
+test('okuma hatasında normal yazma durur', () => {
+  const s = mem({ 'imanometre.v1': 'eski' }); s.getItem = () => { throw new Error('okunamadı'); };
+  const st = createStore(s);
+  assert.equal(st.loadError, true); assert.equal(st.updateDay('2027-01-01', d => { d.oruc = 'nafile'; }), false);
+  assert.equal(s.d['imanometre.v1'], 'eski');
+});
+test('bozuk kopya sonraki açılışta da alınabilir ve ikinci bozulma onu ezmez', () => {
+  const s = mem({ 'imanometre.v1': '{ilk' });
+  createStore(s).updateDay('2027-01-01', d => { d.oruc = 'nafile'; });
+  assert.deepEqual(createStore(s).damagedTexts(), ['{ilk']);
+  s.d['imanometre.v1'] = '{ikinci';
+  assert.deepEqual(createStore(s).damagedTexts(), ['{ilk', '{ikinci']);
+  assert.deepEqual(createStore(s).damagedTexts(), ['{ilk', '{ikinci']);
+});

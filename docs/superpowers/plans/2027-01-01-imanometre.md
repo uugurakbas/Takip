@@ -257,7 +257,7 @@ test('farz kalkınca cemaat kalkar', () => {
 
 - [ ] **Step 1: Başarısız testi yaz:** `sw.js` içindeki `const ASSETS = [...]` listesindeki her dosya diskte var; `js/`, `css/`, `icons/` altındaki her dosya listede; manifestte `display: "standalone"`, `start_url: "./"`, `scope: "./"`.
 - [ ] **Step 2:** `node --test`; beklenen: başarısız.
-- [ ] **Step 3:** Manifest, `apple-touch-icon` (180, saydamsız), simgeler ve service worker'ı ekle. `sw.js` kurulumda `ASSETS`'i sürümlü önbelleğe alır, aynı kaynaklı GET isteklerinde önce ağ, olmazsa önbellek kullanır, etkinleşince eski önbellekleri siler.
+- [ ] **Step 3:** Manifest, `apple-touch-icon` (180, saydamsız), simgeler ve service worker'ı ekle. `sw.js` kurulumda `ASSETS`'i sürümlü önbelleğe alır, aynı kaynaklı GET isteklerinde önce önbellek, yoksa ağ kullanır (incelemeden sonra değişti: sürümler karışmasın, sunucu hatası uygulamayı bozmasın), etkinleşince eski önbellekleri siler.
 - [ ] **Step 4:** `node --test` geçer; tarayıcıda sunucu kapalıyken yeniden yükleme çalışır. README'ye kurulum ve yedek adımlarını yaz. Commit: `feat: add offline support`.
 - [ ] **Step 5: Yayın (önce kullanıcıdan açık onay al).** Herkese açık `imanometre` GitHub deposu oluştur, `main`'i gönder, Pages'i `main` kök dizininden aç, canlı adresin açıldığını doğrula.
 - [ ] **Step 6:** Kullanıcı iPhone'da Safari > Paylaş > Ana Ekrana Ekle yapar; kayıtlar ana ekran simgesinden açılan uygulamada tutulur. Uçak modunda açılışı ve kaydın durduğunu doğrular.

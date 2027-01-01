@@ -29,6 +29,7 @@ function refresh() {
     setKey: key => { days.key = key; refresh(); },
     status: { type: statusType, key: days.statusKey },
     setStatus: ({ type, key }) => { statusType = type; days.statusKey = key; refresh(); },
+    reload: () => { main.replaceChildren(); refresh(); },
     save: ok => { refresh(); if (!ok) notify('Kaydedilemedi. Telefonda yer kalmamış olabilir.'); },
   }));
 }
@@ -42,12 +43,28 @@ function show(next) {
   scrollTo(0, 0);
 }
 
-document.addEventListener('visibilitychange', () => {
+function checkDay() {
   const current = dateKey(new Date());
-  if (document.visibilityState !== 'visible' || current === days.today) return;
+  if (current === days.today) return false;
+  const moved = view === 'today' && days.key === days.today;
   days = rollover(days, current);
   refresh();
+  return moved;
+}
+
+document.addEventListener('visibilitychange', () => {
+  // Gizlenirken odaktaki sayı kutusu bırakılır ki yazılan değer kaydolsun.
+  if (document.visibilityState === 'visible') checkDay(); else document.activeElement?.blur();
 });
+// Ekran gece yarısı açıksa: yazı yazılmıyorken kendiliğinden geçer.
+setInterval(() => { if (document.activeElement?.tagName !== 'INPUT') checkDay(); }, 15_000);
+// Ekranda hâlâ eski gün varken gelen dokunuş hiçbir güne yazılmaz.
+main.addEventListener('click', e => {
+  if (!checkDay()) return;
+  e.preventDefault();
+  e.stopPropagation();
+  notify('Yeni güne geçildi, tekrar dokun.');
+}, true);
 
 show('today');
 if (store.loadError) notify('Kayıtlar okunamadı. Ayarlar\'dan yedek yükleyebilirsin.', { sticky: true });

@@ -3,6 +3,7 @@ import { counters, defaultConfig, normalizeConfig } from './config.js';
 import { dateKey, parseKey } from './period.js';
 
 const KEY = 'imanometre.v1';
+const damagedKey = i => `${KEY}.bozuk${i ? `-${i + 1}` : ''}`;
 const MAX_COUNT = 100_000;
 const isObject = v => v !== null && typeof v === 'object' && !Array.isArray(v);
 
@@ -52,28 +53,44 @@ export function parseBackup(text) {
 
 export function createStore(storage) {
   let state = { version: 1, days: {}, config: defaultConfig() };
-  let loadError = false, text = null;
+  let loadError = false, text = null, blocked = false;
   try {
     text = storage.getItem(KEY);
     if (text !== null) state = parseBackup(text);
   } catch {
     loadError = true;
-    try { if (text !== null) storage.setItem(`${KEY}.bozuk`, text); } catch { /* uyarı zaten gösterilecek */ }
+    blocked = !rescue();
+  }
+
+  function damagedTexts() {
+    const out = [];
+    try { for (let t; (t = storage.getItem(damagedKey(out.length))) !== null;) out.push(t); } catch { /* okunamıyorsa liste eksik kalır */ }
+    return out;
+  }
+  // Okunamayan kaydın kopyasını saklar; saklanamazsa asıl kaydın üzerine yazılmasına izin verilmez.
+  function rescue() {
+    if (text === null) return false;
+    const kept = damagedTexts();
+    if (kept.includes(text)) return true;
+    try { storage.setItem(damagedKey(kept.length), text); return true; } catch { return false; }
   }
 
   function commit(next) {
     try { storage.setItem(KEY, JSON.stringify(next)); } catch { return false; }
     state = next;
+    blocked = false;
     return true;
   }
   function change(fn) {
     const next = structuredClone(state);
     fn(next);
+    if (blocked) return false;
     return commit(next);
   }
 
   return {
     loadError,
+    damagedTexts,
     getDay: key => structuredClone(state.days[key] ?? {}),
     updateDay: (key, fn) => change(s => fn(s.days[key] ??= {})),
     getConfig: () => structuredClone(state.config),
